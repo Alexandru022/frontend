@@ -1,0 +1,248 @@
+<!-- Navigation Bar -->
+<nav class="navbar">
+  <div class="nav-container">
+    <div class="nav-logo">
+      <span class="logo-icon">🔍</span>
+      <span class="logo-text">Fake News Detector</span>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a routerLink="/" class="nav-link">Home</a>
+      </li>
+      <li class="nav-item">
+        <a routerLink="/detector" class="nav-link active">Detector</a>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<div class="detector-page">
+  <!-- Animated Background -->
+  <div class="background-circles">
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+    <div class="circle circle-3"></div>
+  </div>
+
+  <div class="detector-container">
+    <!-- Hero Header -->
+    <div class="page-header">
+      <h1 class="page-title">Analyze News Authenticity</h1>
+      <p class="page-subtitle">Submit any article to verify its credibility using advanced machine learning</p>
+    </div>
+
+    <!-- Input Section -->
+    <div class="input-section">
+      <div class="tabs">
+        <button
+          class="tab"
+          [class.active]="inputMode === 'text'"
+          (click)="inputMode = 'text'">
+          <span class="tab-icon">📝</span>
+          <span class="tab-text">Text Input</span>
+        </button>
+        <button
+          class="tab"
+          [class.active]="inputMode === 'url'"
+          (click)="inputMode = 'url'">
+          <span class="tab-icon">🔗</span>
+          <span class="tab-text">URL Input</span>
+        </button>
+      </div>
+
+      <div class="input-wrapper">
+        @if (inputMode === 'text') {
+          <textarea
+            [(ngModel)]="articleText"
+            placeholder="Paste your news article text here..."
+            rows="10"
+            class="text-input"
+            [disabled]="isLoading">
+          </textarea>
+        }
+
+        @if (inputMode === 'url') {
+          <input
+            type="url"
+            [(ngModel)]="articleUrl"
+            placeholder="https://example.com/news/article"
+            class="url-input"
+            [disabled]="isLoading">
+        }
+      </div>
+
+      <button
+        class="submit-button"
+        (click)="analyzeArticle()"
+        [disabled]="isLoading || (inputMode === 'text' && !articleText) || (inputMode === 'url' && !articleUrl)">
+        @if (!isLoading) {
+          <span class="button-content">
+            <span class="button-icon">🔍</span>
+            Analyze Article
+            <span class="button-arrow">→</span>
+          </span>
+        }
+        @if (isLoading) {
+          <span class="loading-content">
+            <span class="spinner"></span>
+            Processing...
+          </span>
+        }
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    @if (isLoading) {
+      <div class="loading-section">
+        <div class="loading-animation">
+          <div class="loading-spinner"></div>
+        </div>
+        <h3 class="loading-text">Analyzing Article</h3>
+        <p class="loading-subtext">Our AI models are processing your content...</p>
+      </div>
+    }
+
+    <!-- Results Section -->
+    @if (result && !isLoading) {
+      <div class="results-section">
+        <div class="result-card" [class.fake]="result.prediction === 'Fake'" [class.real]="result.prediction === 'Real'">
+          <!-- Result Header -->
+          <div class="result-header">
+            <div class="result-badge" [class.fake]="result.prediction === 'Fake'" [class.real]="result.prediction === 'Real'">
+              <span class="badge-icon">{{ result.prediction === 'Fake' ? '🚨' : '✅' }}</span>
+              <span class="badge-text">{{ result.prediction === 'Fake' ? 'FAKE NEWS DETECTED' : 'LIKELY AUTHENTIC' }}</span>
+            </div>
+            <div class="confidence-section">
+              <div class="confidence-header">
+                <span class="confidence-label">Confidence Score</span>
+                <span class="confidence-value">{{ (result.confidence * 100).toFixed(1) }}%</span>
+              </div>
+              <div class="confidence-bar-wrapper">
+                <div
+                  class="confidence-bar"
+                  [style.width.%]="result.confidence * 100"
+                  [class.fake]="result.prediction === 'Fake'"
+                  [class.real]="result.prediction === 'Real'">
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Detailed Analysis -->
+          <div class="analysis-section">
+            <h3 class="section-title">
+              <span class="title-icon">📊</span>
+              Detailed Analysis
+            </h3>
+            <div class="analysis-content">
+              <pre class="explanation-text">{{ result.explanation }}</pre>
+            </div>
+          </div>
+          <!-- Model Comparison -->
+          @if (modelPredictions.length > 0) {
+            <div class="comparison-section">
+              <h3 class="section-title">
+                <span class="title-icon">🤖</span>
+                Model Comparison
+              </h3>
+              <div class="chart-wrapper">
+                <canvas id="modelChart"></canvas>
+              </div>
+              <div class="models-grid">
+                @for (model of modelPredictions; track model) {
+                  <div class="model-item">
+                    <div class="model-header">
+                      <span class="model-name">{{ model.modelName }}</span>
+                      <span class="model-badge" [class.fake]="model.prediction === 'Fake'" [class.real]="model.prediction === 'Real'">
+                        {{ model.prediction }}
+                      </span>
+                    </div>
+                    <div class="model-score">{{ (model.confidence * 100).toFixed(2) }}%</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          <!-- Key Words Analysis -->
+          @if (topFeatures) {
+            <div class="features-analysis">
+              <h3 class="section-title">
+                <span class="title-icon">🔍</span>
+                Key Words Analysis
+              </h3>
+              @if (topFeatures.fake_indicators && topFeatures.fake_indicators.length > 0) {
+                <div class="indicator-block">
+                  <h4 class="indicator-header fake">
+                    <span class="indicator-icon">⚠️</span>
+                    Fake News Indicators
+                  </h4>
+                  <div class="words-list">
+                    @for (feature of topFeatures.fake_indicators; track feature) {
+                      <div class="word-row">
+                        <span class="word-label">{{ feature.word }}</span>
+                        <div class="word-bar-container">
+                          <div class="word-bar fake" [style.width.%]="(feature.score / getMaxScore()) * 100"></div>
+                        </div>
+                        <span class="word-score">{{ feature.score.toFixed(3) }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+              @if (topFeatures.real_indicators && topFeatures.real_indicators.length > 0) {
+                <div class="indicator-block">
+                  <h4 class="indicator-header real">
+                    <span class="indicator-icon">✅</span>
+                    Credibility Indicators
+                  </h4>
+                  <div class="words-list">
+                    @for (feature of topFeatures.real_indicators; track feature) {
+                      <div class="word-row">
+                        <span class="word-label">{{ feature.word }}</span>
+                        <div class="word-bar-container">
+                          <div class="word-bar real" [style.width.%]="(feature.score / getMaxScore()) * 100"></div>
+                        </div>
+                        <span class="word-score">{{ feature.score.toFixed(3) }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          <!-- Action Buttons -->
+          <div class="actions">
+            <button class="action-button primary" (click)="analyzeAnother()">
+              <span class="action-icon">🔄</span>
+              Analyze Another
+            </button>
+            <button class="action-button secondary" (click)="shareResult()">
+              <span class="action-icon">📤</span>
+              Share Result
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Error State -->
+    @if (error) {
+      <div class="error-section">
+        <div class="error-icon">⚠️</div>
+        <h3 class="error-title">Something Went Wrong</h3>
+        <p class="error-message">{{ error }}</p>
+        <button class="error-button" (click)="clearError()">
+          <span class="action-icon">↻</span>
+          Try Again
+        </button>
+      </div>
+    }
+  </div>
+</div>
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-content">
+    <p class="footer-text">
+      © 2026 Fake News Detector | Powered by Machine Learning & Deep Learning
+    </p>
+  </div>
+</footer>
